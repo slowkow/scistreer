@@ -1,6 +1,8 @@
 #include <RcppParallel.h>
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
+#include <queue>
+#include <set>
 using namespace Rcpp;
 using namespace RcppParallel;
 
@@ -316,4 +318,107 @@ NumericVector nni_cpp_parallel(const List tree, arma::mat P) {
 
     return scores;
 
+}
+
+
+/////////////////////////////////////// BFS Genotype Computation ////////////////////////////////////////
+
+// Compute GT (accumulated genotype) and last_mut for all nodes via BFS
+// This replaces the slow map_bfs calls in R
+// [[Rcpp::export]]
+DataFrame compute_genotypes_bfs_cpp(
+    IntegerVector edge_from,
+    IntegerVector edge_to, 
+    CharacterVector node_names,
+    CharacterVector node_sites,  // site string for each node (NA for nodes without mutations)
+    int n_nodes
+) {
+    // Build parent map and children map
+    std::vector<int> parent(n_nodes + 1, -1);  // parent[node] = parent node, -1 if root
+    std::vector<std::vector<int>> children(n_nodes + 1);
+    
+    int n_edges = edge_from.size();
+    for (int i = 0; i < n_edges; i++) {
+        int from = edge_from[i];
+        int to = edge_to[i];
+        parent[to] = from;
+        children[from].push_back(to);
+    }
+    
+    // Find root (node with no parent in edge list)
+    int root = -1;
+    std::set<int> all_nodes;
+    for (int i = 0; i < n_edges; i++) {
+        all_nodes.insert(edge_from[i]);
+        all_nodes.insert(edge_to[i]);
+    }
+    for (int node : all_nodes) {
+        if (parent[node] == -1) {
+            root = node;
+            break;
+        }
+    }
+    
+    // Prepare output vectors
+    std::vector<std::string> GT(n_nodes);
+    std::vector<std::string> last_mut(n_nodes);
+    
+    // Convert node_sites to std::vector<std::string> for easier handling
+    std::vector<std::string> sites(n_nodes);
+    for (int i = 0; i < n_nodes; i++) {
+        if (node_sites[i] != NA_STRING && !CharacterVector::is_na(node_sites[i])) {
+            sites[i] = Rcpp::as<std::string>(node_sites[i]);
+        } else {
+            sites[i] = "";
+        }
+    }
+    
+    // BFS traversal from root, propagating genotypes
+    std::queue<int> queue;
+    queue.push(root);
+    
+    // For the root, initialize its genotype
+    GT[root - 1] = sites[root - 1];  // 1-indexed to 0-indexed
+    last_mut[root - 1] = sites[root - 1];
+    
+    while (!queue.empty()) {
+        int current = queue.front();
+        queue.pop();
+        
+        std::string current_GT = GT[current - 1];
+        std::string current_last = last_mut[current - 1];
+        
+        for (int child : children[current]) {
+            std::string child_site = sites[child - 1];
+            
+            // Compute child's GT by appending its site to parent's GT
+            if (child_site.empty()) {
+                GT[child - 1] = current_GT;
+                last_mut[child - 1] = current_last;
+            } else {
+                if (current_GT.empty()) {
+                    GT[child - 1] = child_site;
+                } else {
+                    GT[child - 1] = current_GT + "," + child_site;
+                }
+                last_mut[child - 1] = child_site;
+            }
+            
+            queue.push(child);
+        }
+    }
+    
+    // Convert to R character vectors
+    CharacterVector GT_out(n_nodes);
+    CharacterVector last_mut_out(n_nodes);
+    
+    for (int i = 0; i < n_nodes; i++) {
+        GT_out[i] = GT[i];
+        last_mut_out[i] = last_mut[i];
+    }
+    
+    return DataFrame::create(
+        Named("GT") = GT_out,
+        Named("last_mut") = last_mut_out
+    );
 }

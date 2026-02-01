@@ -41,3 +41,7 @@ nni_cpp_parallel <- function(tree, P) {
     .Call('_scistreer_nni_cpp_parallel', PACKAGE = 'scistreer', tree, P)
 }
 
+compute_genotypes_bfs_cpp <- function(edge_from, edge_to, node_names, node_sites, n_nodes) {
+    .Call('_scistreer_compute_genotypes_bfs_cpp', PACKAGE = 'scistreer', edge_from, edge_to, node_names, node_sites, n_nodes)
+}
+

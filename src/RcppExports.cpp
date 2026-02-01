@@ -136,6 +136,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// compute_genotypes_bfs_cpp
+DataFrame compute_genotypes_bfs_cpp(IntegerVector edge_from, IntegerVector edge_to, CharacterVector node_names, CharacterVector node_sites, int n_nodes);
+RcppExport SEXP _scistreer_compute_genotypes_bfs_cpp(SEXP edge_fromSEXP, SEXP edge_toSEXP, SEXP node_namesSEXP, SEXP node_sitesSEXP, SEXP n_nodesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type edge_from(edge_fromSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type edge_to(edge_toSEXP);
+    Rcpp::traits::input_parameter< CharacterVector >::type node_names(node_namesSEXP);
+    Rcpp::traits::input_parameter< CharacterVector >::type node_sites(node_sitesSEXP);
+    Rcpp::traits::input_parameter< int >::type n_nodes(n_nodesSEXP);
+    rcpp_result_gen = Rcpp::wrap(compute_genotypes_bfs_cpp(edge_from, edge_to, node_names, node_sites, n_nodes));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_scistreer_allChildrenCPP", (DL_FUNC) &_scistreer_allChildrenCPP, 1},
@@ -148,6 +163,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_scistreer_get_logQ", (DL_FUNC) &_scistreer_get_logQ, 2},
     {"_scistreer_score_tree_cpp", (DL_FUNC) &_scistreer_score_tree_cpp, 2},
     {"_scistreer_nni_cpp_parallel", (DL_FUNC) &_scistreer_nni_cpp_parallel, 2},
+    {"_scistreer_compute_genotypes_bfs_cpp", (DL_FUNC) &_scistreer_compute_genotypes_bfs_cpp, 5},
     {NULL, NULL, 0}
 };
 

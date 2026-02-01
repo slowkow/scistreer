@@ -260,26 +260,26 @@ mut_to_tree = function(gtree, mut_nodes) {
         ) %>%
         mutate(length = ifelse(leaf, pmax(length, 0.2), length))
 
-    # label genotype on nodes
-    node_to_mut = gtree %>% activate(nodes) %>% data.frame() %>% {setNames(.$site, .$id)}
-
+    # Compute GT and last_mut using optimized C++ BFS traversal
+    # This replaces the slow map_bfs calls that were O(n) R function calls
+    node_df = gtree %>% activate(nodes) %>% data.frame()
+    edge_df = gtree %>% activate(edges) %>% data.frame()
+    
+    # Call C++ function for BFS genotype computation
+    gt_result = compute_genotypes_bfs_cpp(
+        edge_from = as.integer(edge_df$from),
+        edge_to = as.integer(edge_df$to),
+        node_names = as.character(node_df$name),
+        node_sites = ifelse(is.na(node_df$site), NA_character_, as.character(node_df$site)),
+        n_nodes = nrow(node_df)
+    )
+    
+    # Update gtree with computed GT and last_mut
     gtree = gtree %>%
         activate(nodes) %>%
-        mutate(GT = unlist(
-            map_bfs(node_is_root(),
-            .f = function(path, ...) { paste0(na.omit(node_to_mut[path$node]), collapse = ',') })
-            ),
-            last_mut = unlist(
-                map_bfs(node_is_root(),
-                .f = function(path, ...) { 
-                    past_muts = na.omit(node_to_mut[path$node])
-                    if (length(past_muts) > 0) {
-                        return(past_muts[length(past_muts)])
-                    } else {
-                        return('')
-                    }
-                })
-            )
+        mutate(
+            GT = gt_result$GT,
+            last_mut = gt_result$last_mut
         ) %>%
         mutate(GT = ifelse(GT == '' & !is.na(site), site, GT))
 
