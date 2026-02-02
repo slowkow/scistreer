@@ -74,14 +74,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // nnin_score_max
-arma::vec nnin_score_max(const arma::Mat<int> E, const int n, arma::mat logQ, double L_0);
+arma::vec nnin_score_max(const arma::Mat<int> E, const int n, const arma::mat& logQ, double L_0);
 RcppExport SEXP _scistreer_nnin_score_max(SEXP ESEXP, SEXP nSEXP, SEXP logQSEXP, SEXP L_0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::Mat<int> >::type E(ESEXP);
     Rcpp::traits::input_parameter< const int >::type n(nSEXP);
-    Rcpp::traits::input_parameter< arma::mat >::type logQ(logQSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type logQ(logQSEXP);
     Rcpp::traits::input_parameter< double >::type L_0(L_0SEXP);
     rcpp_result_gen = Rcpp::wrap(nnin_score_max(E, n, logQ, L_0));
     return rcpp_result_gen;

@@ -3,6 +3,7 @@
 #include <RcppArmadillo.h>
 #include <queue>
 #include <set>
+#include <limits>
 using namespace Rcpp;
 using namespace RcppParallel;
 
@@ -167,25 +168,56 @@ NumericVector node_depth(int ntip, NumericVector e1, NumericVector e2,
 
 // Computing the logQ matrix for the rearranged tree
 // [[Rcpp::export]]
-arma::vec nnin_score_max(const arma::Mat<int> E, const int n, arma::mat logQ, double L_0) {
+arma::vec nnin_score_max(const arma::Mat<int> E, const int n, const arma::mat& logQ, double L_0) {
 
     arma::Col<int> parent = E.col(0);
     arma::Col<int> child = E.col(1);
     int k = min(parent) - 1;
     arma::uvec indvec = find(child > k);
+    
+    // Bounds check for indvec
+    if (n < 1 || (arma::uword)(n-1) >= indvec.n_elem) {
+        arma::vec scores(2);
+        scores.fill(-std::numeric_limits<double>::infinity());
+        return scores;
+    }
+    
     int ind = indvec[n-1];
     int p1 = parent[ind];
     int p2 = child[ind];
     arma::uvec ind1_vec = find(parent == p1);
     ind1_vec = ind1_vec.elem(find(ind1_vec != ind));
+    
+    // Bounds check for ind1_vec
+    if (ind1_vec.n_elem == 0) {
+        arma::vec scores(2);
+        scores.fill(-std::numeric_limits<double>::infinity());
+        return scores;
+    }
+    
     int ind1 = ind1_vec[0];
     arma::uvec ind2 = find(parent == p2);
+    
+    // Bounds check for ind2
+    if (ind2.n_elem < 2) {
+        arma::vec scores(2);
+        scores.fill(-std::numeric_limits<double>::infinity());
+        return scores;
+    }
     
     int e1 = child[ind1];
     int e2 = child[ind2[0]];
     int e3 = child[ind2[1]];
 
     arma::vec scores(2);
+
+    // Bounds check for logQ row access
+    arma::uword max_row = logQ.n_rows;
+    if ((arma::uword)(e1-1) >= max_row || (arma::uword)(e2-1) >= max_row || 
+        (arma::uword)(e3-1) >= max_row || (arma::uword)(p2-1) >= max_row) {
+        scores.fill(-std::numeric_limits<double>::infinity());
+        return scores;
+    }
 
     arma::mat logQ_1 = logQ;
     arma::mat logQ_2 = logQ;
